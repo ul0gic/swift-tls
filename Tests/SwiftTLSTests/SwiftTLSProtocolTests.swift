@@ -116,6 +116,35 @@ class SwiftTLSProtocolTests: XCTestCase {
         }
     }
 
+    func testServerRejectsOnlyMismatchedSNIWhenConfigured() throws {
+        let cases: [(expected: String?, offered: String?, accepted: Bool)] = [
+            (nil, "other.example", true),
+            ("example.com", nil, true),
+            ("example.com", "EXAMPLE.com", true),
+            ("example.com", "other.example", false),
+        ]
+        for (expected, offered, accepted) in cases {
+            var serverOptions = defaultServerOptions()
+            serverOptions.expectedServerName = expected
+            let server = SwiftTLSServerHandshaker()
+            XCTAssertNil(try server.setupHandshake(options: serverOptions))
+
+            var clientOptions = defaultClientOptions()
+            clientOptions.serverName = offered
+            let client = SwiftTLSClientHandshaker()
+            let hello = try XCTUnwrap(client.setupHandshake(options: clientOptions))
+            if accepted {
+                XCTAssertNotNil(try server.continueHandshake(with: hello))
+            } else {
+                XCTAssertThrowsError(try server.continueHandshake(with: hello)) { error in
+                    XCTAssertEqual(error as? SwiftTLSError, .tlsError)
+                }
+                XCTAssertEqual(server.readEncryptionLevel, .initial)
+                XCTAssertEqual(server.writeEncryptionLevel, .initial)
+            }
+        }
+    }
+
     func testHandshakerHappyPath_NoEarlyData() throws {
         let clientOptions = defaultClientOptions()
         let serverOptions = defaultServerOptions()

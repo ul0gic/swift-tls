@@ -29,6 +29,23 @@ extension Extension.ServerName {
         var hostName: ByteBuffer
 
         fileprivate static let hostNameNameType = UInt8(0)
+
+        func matches(_ expected: String) -> Bool {
+            func lowercase(_ byte: UInt8) -> UInt8 {
+                guard (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte) else { return byte }
+                return byte + (UInt8(ascii: "a") - UInt8(ascii: "A"))
+            }
+
+            let offered = hostName.readableBytesView
+            guard !offered.isEmpty, offered.elementsEqual(expected.utf8, by: {
+                $0 < 128 && lowercase($0) == lowercase($1)
+            }) else { return false }
+
+            // RFC 6066 section 3 excludes literal IPv4 and IPv6 addresses from host_name.
+            guard !expected.utf8.contains(UInt8(ascii: ":")) else { return false }
+            let labels = expected.split(separator: ".", maxSplits: 4, omittingEmptySubsequences: false)
+            return labels.count != 4 || !labels.allSatisfy { UInt8($0) != nil }
+        }
     }
 }
 

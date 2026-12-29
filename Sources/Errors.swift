@@ -62,6 +62,7 @@ enum TLSError: Error, Equatable {
     case processNetworkDataErrorBeforeHandshakeStart
     case certificateRequired
     case unsupportedExtension
+    case unrecognizedName
     case handshakeFailure
     case invalidConfigurationOptions
     case refKeySigningFailure

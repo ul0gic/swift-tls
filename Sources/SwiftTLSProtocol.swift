@@ -96,6 +96,10 @@ public struct SwiftTLSOptions: Sendable {
     public var quicTransportParameters: [UInt8]?
     public var applicationProtocols: [String]?
 
+    /// Servers compare a presented SNI host name with this ASCII DNS name, ignoring case.
+    /// A nil value disables the check. Clients may omit SNI.
+    public var expectedServerName: String?
+
     // options used for setting up clients or servers
     // with the raw public keys they are willing to
     // trust from their peer.
@@ -386,7 +390,7 @@ fileprivate func serverStateMachineFromTLSOptions(options: SwiftTLSOptions, forQ
     do {
         let configuration = ServerHandshakeStateMachine
             .Configuration(
-                serverName: options.serverName,
+                serverName: options.expectedServerName,
                 quicTransportParameters: quicTransportParameters,
                 alpn: options.applicationProtocols,
                 transportIsQUIC: forQUIC,

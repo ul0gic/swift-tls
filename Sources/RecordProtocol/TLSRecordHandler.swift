@@ -700,6 +700,8 @@ struct TLSRecordHandler: ~Copyable {
             return .certificateRequired
         case .unsupportedExtension:
             return .unsupportedExtension
+        case .unrecognizedName:
+            return .unrecognizedName
         case .handshakeFailure:
             return .handshakeFailure
         case .invalidConfigurationOptions:

@@ -382,6 +382,7 @@ extension ServerHandshakeState {
         let verifiableClientCertificateTypes: [CertificateType]
         let serverSupportedPSKKexModes: [Extension.PreSharedKeyKexModes.Mode]
         let serverSupportedPSKs: [GeneralEPSK]
+        let expectedServerName: String?
         let useRawEPSKs: Bool
         let externalPSKSelectionCallback: externalPSKSelectionCallback?
         let transportIsQuic: Bool
@@ -411,10 +412,10 @@ extension ServerHandshakeState {
                 clientRequestedClientCertificateTypes = requestedCertificateTypes
             case .preSharedKeyKexModes(let pskKexModes):
                 clientRequestPSKKexModes = pskKexModes
-            case .serverName(_):
-                // pass. Currently never used by server so we don't bother storing it.
-                // TODO: Flesh out when supporting session resumption/certificate selection.
-                break
+            case .serverName(.clientHello(let names)):
+                if let expectedServerName, !names.matches(expectedServerName) {
+                    throw TLSError.unrecognizedName
+                }
             case .quicTransportParameters(let transportParams):
                 clientQUICTransportParameters = transportParams.opaqueOffer
             case .alpn(.offer(let alpnExt)):
@@ -893,6 +894,7 @@ extension ServerHandshakeState {
                 verifiableClientCertificateTypes: idleState.configuration.verifiableClientCertificateTypes,
                 serverSupportedPSKKexModes: [.pskAndDHE],
                 serverSupportedPSKs: idleState.epsks ?? [],
+                expectedServerName: idleState.configuration.serverName,
                 useRawEPSKs: idleState.configuration.useRawEPSKs,
                 externalPSKSelectionCallback: externalPSKSelectionCallback,
                 transportIsQuic: transportIsQUIC
